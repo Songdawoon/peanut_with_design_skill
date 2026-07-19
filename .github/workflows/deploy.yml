@@ -1,5 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Pure static site — no build step, no Node, no dependencies.
+# We just upload the repo as-is and publish it to GitHub Pages.
+
 on:
   push:
     branches: [main]
@@ -16,35 +19,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build static export
-        env:
-          # Project page is served from /<repo>/ — inject it as basePath.
-          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
-        run: npm run build
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./out
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # Publish the whole repository root (plain HTML/CSS/JS).
+          path: .
+
       - id: deployment
         uses: actions/deploy-pages@v4
